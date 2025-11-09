@@ -1,0 +1,123 @@
+install.packages("ggcorrplot")
+install.packages("fastDummies")
+library(dplyr)
+library(ggplot2)
+library(ggcorrplot)
+library(GGally)
+library(ggpubr)
+library(car)
+library(lmtest)
+library(MASS)
+library(gvlma)
+library(broom)
+library(fastDummies)
+
+state.x77
+## 1.1  Nueva columna (division)
+
+data(state.x77)
+
+States = as.data.frame(state.x77)
+
+Divisioncode =  c(
+  "East South Central",  # Alabama
+  "Pacific",             # Alaska
+  "Mountain",            # Arizona
+  "West South Central",  # Arkansas
+  "Pacific",             # California
+  "South Atlantic",      # Carolina del Norte
+  "South Atlantic",      # Carolina del Sur
+  "Mountain",            # Colorado
+  "New England",         # Connecticut
+  "West North Central",  # Dakota del Norte
+  "West North Central",  # Dakota del Sur
+  "South Atlantic",      # Delaware
+  "South Atlantic",      # Florida
+  "South Atlantic",      # Georgia
+  "Pacific",             # Hawái
+  "Mountain",            # Idaho
+  "East North Central",  # Illinois
+  "East North Central",  # Indiana
+  "West North Central",  # Iowa
+  "West North Central",  # Kansas
+  "East South Central",  # Kentucky
+  "West South Central",  # Luisiana
+  "New England",         # Maine
+  "South Atlantic",      # Maryland
+  "New England",         # Massachusetts
+  "East North Central",  # Míchigan
+  "West North Central",  # Minnesota
+  "East South Central",  # Misisipi
+  "West North Central",  # Misuri
+  "Mountain",            # Montana
+  "West North Central",  # Nebraska
+  "Mountain",            # Nevada
+  "New England",         # Nuevo Hampshire
+  "Middle Atlantic",     # Nueva Jersey
+  "Mountain",            # Nuevo México
+  "Middle Atlantic",     # Nueva York
+  "East North Central",  # Ohio
+  "West South Central",  # Oklahoma
+  "Pacific",             # Oregón
+  "Middle Atlantic",     # Pensilvania
+  "New England",         # Rhode Island
+  "East South Central",  # Tennessee
+  "West South Central",  # Texas
+  "Mountain",            # Utah
+  "New England",         # Vermont
+  "South Atlantic",      # Virginia
+  "South Atlantic",      # Virginia Occidental
+  "Pacific",             # Washington
+  "East North Central",  # Wisconsin
+  "Mountain"             # Wyoming
+)
+
+States$Division = Divisioncode
+
+## 1.2 
+
+States$Division = as.numeric(as.factor(States$Division))
+cor(States)
+
+##es muy claro la union entre murder y muertes  y HS grad e income es apreciable tambien la union entre division y murder al ser los estados del sur los que mas acceso a armas
+
+ggcorrplot(cor(States), lab = TRUE)
+
+
+## 1.3 modelo de regresión lineal múltiple
+
+States2 = dummy_cols(States, select_columns = "Division", remove_selected_columns = TRUE)
+
+
+
+modelstates = lm(`Life Exp` ~ ., data = States)
+summary(modelstates)
+
+## 1.4 Seguir un proceso step para seleccionar las variables más representativas
+
+modelstates2 = lm(`Life Exp` ~ .-`Illiteracy`, data = States)
+summary(modelstates2)
+
+model_3 = stepAIC(modelstates2, direction = "both")
+
+summary(model_3)
+
+## El rsquared y el adjusted es bastante parecido al  y el pvalor son bajos asi que indican robustez enb el modelo
+
+modelstates4 = lm(`Frost` ~ Division_1 + Division_2 + Division_3 + Division_4 + Division_5 + Division_6 + Division_7 + Division_8 + Division_9, data = States2)
+summary(modelstates4)
+
+model_4 = stepAIC(modelstates4, direction = "both")
+
+summary(modelstates4)
+
+## Por mi cuenta he hecho un analisis para ver si estaban vinculadas la idea de congelacion en el norte y me sale un p valor de 0.001 con lo que rechazamos H0
+
+## 1.5 Homocedasticidad y residuos
+
+plot(model_3,which = 3)
+
+## Los residuos de localizan a lo largo de la grafica de forma lineal de forma homocedastica. es muy curioso el caso de hawai pero puede tener sentido y no invalidar el modelo al ser una isla fuera del "mainland"
+
+
+
